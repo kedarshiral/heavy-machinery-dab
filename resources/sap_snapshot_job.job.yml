@@ -1,0 +1,30 @@
+resources:
+  jobs:
+    # ==========================================
+    # SAP SNAPSHOT (Daily 1:30 AM)
+    # ==========================================
+    sap_snapshot_job:
+      name: "SAP_Snapshot_[${var.env}]"
+      schedule:
+        quartz_cron_expression: "0 30 1 * * ?"
+        timezone_id: "UTC"
+        pause_status: "PAUSED"
+      parameters:
+        - name: job_name
+          default: "SAP_Snapshot_${var.env}"
+      tasks:
+        - task_key: audit_start
+          notebook_task:
+            notebook_path: ../helper/audit_start.ipynb
+        - task_key: run_sap_snap
+          depends_on:
+            - task_key: audit_start
+          notebook_task:
+            notebook_path: ../sim/sim_02_sap.ipynb
+            base_parameters:
+              run_mode: "snapshot"      # 👈 Parameter Pass
+        - task_key: audit_end
+          depends_on:
+            - task_key: run_sap_snap
+          notebook_task:
+            notebook_path: ../helper/audit_end.ipynb

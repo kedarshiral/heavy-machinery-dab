@@ -1,0 +1,30 @@
+resources:
+  jobs:
+    # ==========================================
+    # SAP INCREMENTAL (Har 15 min)
+    # ==========================================
+    sap_incremental_job:
+      name: "SAP_Incremental_[${var.env}]"
+      schedule:
+        quartz_cron_expression: "0 0/15 * * * ?"
+        timezone_id: "UTC"
+        pause_status: "PAUSED"
+      parameters:
+        - name: job_name
+          default: "SAP_Incremental_${var.env}"
+      tasks:
+        - task_key: audit_start
+          notebook_task:
+            notebook_path: ../helper/audit_start.ipynb
+        - task_key: run_sap_inc
+          depends_on:
+            - task_key: audit_start
+          notebook_task:
+            notebook_path: ../sim/sim_02_sap.ipynb
+            base_parameters:
+              run_mode: "incremental"   # 👈 Parameter Pass
+        - task_key: audit_end
+          depends_on:
+            - task_key: run_sap_inc
+          notebook_task:
+            notebook_path: ../helper/audit_end.ipynb
